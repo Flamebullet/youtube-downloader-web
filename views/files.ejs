@@ -35,7 +35,7 @@
                 data-filename="<%= results[i] %>"
                 class="photo-card"
                 >
-                <img src="/files?title=<%= path %><%= results[i] %>" alt="<%= results[i] %>" loading="lazy" draggable="false">
+                <img src="/files?title=<%= path %><%= results[i] %>" alt="<%= results[i] %>" loading="lazy" decoding="async" draggable="false">
                 <div class="select-check" aria-hidden="true">✓</div>
                 </a>
             <% } else { %>
@@ -280,6 +280,35 @@
         });
 
         modal.addEventListener('close', resetZoom);
+
+        // Freeze GIF animations in the grid so they don't cause lag while scrolling/selecting
+    document.querySelectorAll('.photo-card img').forEach((img) => {
+    if (!/\.gif$/i.test(img.alt)) return;
+
+    const freezeGif = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 340;
+        canvas.height = img.naturalHeight || 255;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.objectFit = 'cover';
+        canvas.style.display = 'block';
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // Replace the animating GIF in the grid with the static first frame
+        img.style.display = 'none';
+        img.parentElement.insertBefore(canvas, img);
+    };
+
+    if (img.complete && img.naturalWidth > 0) {
+        freezeGif();
+    } else {
+        img.addEventListener('load', freezeGif, { once: true });
+    }
+    });
+
     </script>
 </body>
 

@@ -73,8 +73,9 @@
 
 .gallery-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-	gap: 16px;
+	/* Increased from 220px to 340px so photos are larger and fewer render per row */
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+	gap: 20px;
 	user-select: none;
 }
 
@@ -84,6 +85,9 @@
 	overflow: hidden;
 	background-color: #f4f4f6;
 	aspect-ratio: 4 / 3;
+	/* Skips rendering off-screen cards until scrolled into view */
+	content-visibility: auto;
+	contain-intrinsic-size: 340px 255px;
 	transition:
 		transform 0.15s ease,
 		box-shadow 0.15s ease;
