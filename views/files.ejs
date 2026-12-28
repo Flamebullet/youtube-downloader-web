@@ -29,38 +29,75 @@
             <% if (results[i].toLowerCase() === 'thumbs.db') continue; %>
 
             <div class="grid-item">
-            <% if (/\.(jpe?g|png|gif)$/i.test(results[i])) { %>
-            <a
-            href="/files?title=<%= path %><%= results[i] %>"
-            data-filename="<%= results[i] %>"
-            class="photo-card"
-            >
-            <img
-                src="/files?title=<%= path %><%= results[i] %>"
-                alt="<%= results[i] %>"
-                loading="lazy"
-                decoding="async"
-                draggable="false"
-            >
-            <div class="select-check" aria-hidden="true">✓</div>
-            <% if (/\.gif$/i.test(results[i])) { %>
-                <span class="gif-badge">GIF</span>
-            <% } %>
-            </a>
-
-            <% } else { %>
-                <a href="/files?title=<%= path %><%= results[i] %>" class="file-card">
-                <span><%= results[i] %></span>
-                </a>
-            <% } %>
+                <% if (/\.(jpe?g|png|gif|mp4)$/i.test(results[i])) { %>
+                    <% const isVideo = /\.mp4$/i.test(results[i]); %>
+                    <a
+                        href="/files?title=<%= path %><%= results[i] %>"
+                        data-filename="<%= results[i] %>"
+                        data-type="<%= isVideo ? 'video' : 'image' %>"
+                        class="photo-card"
+                    >
+                        <% if (isVideo) { %>
+                            <video
+                                class="video-thumbnail"
+                                src="/files?title=<%= path %><%= results[i] %>#t=1"
+                                preload="metadata"
+                                muted
+                                playsinline
+                                disablepictureinpicture
+                            ></video>
+                            <div class="video-play-overlay">
+                                <span class="video-play-icon">▶</span>
+                            </div>
+                            <span class="video-badge">VIDEO</span>
+                        <% } else { %>
+                            <img
+                                src="/files?title=<%= path %><%= results[i] %>"
+                                alt="<%= results[i] %>"
+                                loading="lazy"
+                                decoding="async"
+                                draggable="false"
+                            >
+                            <% if (/\.gif$/i.test(results[i])) { %>
+                                <span class="gif-badge">GIF</span>
+                            <% } %>
+                        <% } %>
+                        <div class="select-check" aria-hidden="true">✓</div>
+                    </a>
+                <% } else { %>
+                    <a
+                        href="/files?title=<%= path %><%= results[i] %>"
+                        class="file-card"
+                    >
+                        <span><%= results[i] %></span>
+                    </a>
+                <% } %>
             </div>
         <% } %>
-        </div>
+    </div>
     </div>
 
     <dialog id="photoModal">
         <img id="zoomedImg" src="" alt="Zoomed photo" draggable="false">
     </dialog>
+
+    <dialog id="videoModal">
+    <button
+        type="button"
+        id="closeVideoBtn"
+        class="video-close-btn"
+        aria-label="Close video"
+    >
+        ✕
+    </button>
+    <video
+        id="previewVideo"
+        controls
+        playsinline
+        preload="metadata"
+    ></video>
+
+</dialog>
 
     <script>
     // --- Selection & Press-and-Hold Logic ---
@@ -148,9 +185,13 @@
             } else {
                 updateSelectionUI();
             }
+        } else {
+            if (card.dataset.type === 'video') {
+                openVideo(card.href);
             } else {
-            zoomPhoto(card.href);
+                zoomPhoto(card.href);
             }
+        }
         });
         });
 
@@ -319,6 +360,68 @@
     }
     });
 
+
+    // --- Video Preview Logic ---
+    const videoModal = document.getElementById('videoModal');
+    const previewVideo = document.getElementById('previewVideo');
+    const closeVideoBtn = document.getElementById('closeVideoBtn');
+
+    function openVideo(videoUrl) {
+        previewVideo.src = videoUrl;
+        videoModal.showModal();
+        previewVideo.play().catch((err) => {
+            console.log('Autoplay prevented:', err);
+        });
+    }
+
+    function closeVideo() {
+        previewVideo.pause();
+        previewVideo.removeAttribute('src');
+        previewVideo.load();
+        videoModal.close();
+    }
+
+    // Close button
+    closeVideoBtn.addEventListener('click', closeVideo);
+
+    // Close when clicking outside the video
+    videoModal.addEventListener('click', (e) => {
+        if (e.target === videoModal) {
+            closeVideo();
+        }
+    });
+
+    // Handle Escape key or other dialog closing methods
+    videoModal.addEventListener('close', () => {
+        previewVideo.pause();
+        previewVideo.removeAttribute('src');
+        previewVideo.load();
+    });
+        // --- Lazy Load Video Thumbnails ---
+
+    const videoThumbnails = document.querySelectorAll('.video-thumbnail');
+
+    const videoObserver = new IntersectionObserver(
+        (entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const video = entry.target;
+                if (video.dataset.loaded) return;
+                video.dataset.loaded = 'true';
+                video.preload = 'none';
+                video.load();
+                observer.unobserve(video);
+            });
+        },
+        {
+            rootMargin: '300px'
+        }
+    );
+
+    videoThumbnails.forEach((video) => {
+        video.preload = 'none';
+        videoObserver.observe(video);
+    });
     </script>
 </body>
 
