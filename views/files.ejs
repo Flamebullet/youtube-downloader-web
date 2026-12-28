@@ -30,14 +30,24 @@
 
             <div class="grid-item">
             <% if (/\.(jpe?g|png|gif)$/i.test(results[i])) { %>
-                <a
-                href="/files?title=<%= path %><%= results[i] %>"
-                data-filename="<%= results[i] %>"
-                class="photo-card"
-                >
-                <img src="/files?title=<%= path %><%= results[i] %>" alt="<%= results[i] %>" loading="lazy" decoding="async" draggable="false">
-                <div class="select-check" aria-hidden="true">✓</div>
-                </a>
+            <a
+            href="/files?title=<%= path %><%= results[i] %>"
+            data-filename="<%= results[i] %>"
+            class="photo-card"
+            >
+            <img
+                src="/files?title=<%= path %><%= results[i] %>"
+                alt="<%= results[i] %>"
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+            >
+            <div class="select-check" aria-hidden="true">✓</div>
+            <% if (/\.gif$/i.test(results[i])) { %>
+                <span class="gif-badge">GIF</span>
+            <% } %>
+            </a>
+
             <% } else { %>
                 <a href="/files?title=<%= path %><%= results[i] %>" class="file-card">
                 <span><%= results[i] %></span>
