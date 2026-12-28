@@ -23,6 +23,7 @@
 
     <div class="container">
         <h2><%= path.split(/[/\\]/).filter(Boolean).pop() %></h2>
+        <h1>Press and hold to download multiple photos</h1>
         <div class="gallery-grid" id="galleryGrid" data-folder="<%= path %>">
         <% for (var i in results) { %>
             <% if (results[i].toLowerCase() === 'thumbs.db') continue; %>
