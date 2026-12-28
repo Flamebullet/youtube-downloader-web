@@ -1,0 +1,208 @@
+.container {
+	margin-left: 10%;
+	margin-right: 10%;
+	padding: 20px 0;
+	font-family:
+		system-ui,
+		-apple-system,
+		sans-serif;
+}
+
+/* Sticky Top-Right Toolbar */
+.selection-bar {
+	position: fixed;
+	top: 16px;
+	right: 10%;
+	z-index: 1000;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 10px 16px;
+	background: #1e1e24;
+	color: #fff;
+	border-radius: 10px;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+	font-family:
+		system-ui,
+		-apple-system,
+		sans-serif;
+	font-size: 14px;
+}
+
+.selection-bar.hidden {
+	display: none;
+}
+
+.selection-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.selection-bar button {
+	border: none;
+	border-radius: 6px;
+	padding: 6px 12px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.btn-primary {
+	background: #2563eb;
+	color: #fff;
+}
+
+.btn-primary:hover {
+	background: #1d4ed8;
+}
+
+.btn-primary:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.btn-secondary {
+	background: #374151;
+	color: #f3f4f6;
+}
+
+.btn-secondary:hover {
+	background: #4b5563;
+}
+
+.gallery-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 16px;
+	user-select: none;
+}
+
+.grid-item {
+	position: relative;
+	border-radius: 8px;
+	overflow: hidden;
+	background-color: #f4f4f6;
+	aspect-ratio: 4 / 3;
+	transition:
+		transform 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.grid-item:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.photo-card {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.photo-card img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	cursor: zoom-in;
+	transition:
+		transform 0.15s ease,
+		opacity 0.15s ease;
+}
+
+/* Selection Mode Styling */
+.select-check {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 2px solid #fff;
+	background: rgba(0, 0, 0, 0.35);
+	color: transparent;
+	font-size: 14px;
+	font-weight: bold;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	transition:
+		opacity 0.15s ease,
+		background 0.15s ease;
+	pointer-events: none;
+}
+
+body.selection-mode .photo-card img {
+	cursor: pointer;
+}
+
+body.selection-mode .select-check {
+	opacity: 1;
+}
+
+.photo-card.selected {
+	outline: 3px solid #2563eb;
+	outline-offset: -3px;
+}
+
+.photo-card.selected img {
+	transform: scale(0.94);
+	opacity: 0.85;
+}
+
+.photo-card.selected .select-check {
+	background: #2563eb;
+	border-color: #2563eb;
+	color: #fff;
+}
+
+.file-card {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	width: 100%;
+	height: 100%;
+	padding: 16px;
+	box-sizing: border-box;
+	text-decoration: none;
+	color: #222;
+	font-weight: 500;
+	word-break: break-word;
+}
+
+/* Modal Styles */
+#photoModal {
+	border: none;
+	background: transparent;
+	padding: 0;
+	margin: 0;
+	width: 100vw;
+	height: 100vh;
+	max-width: 100vw;
+	max-height: 100vh;
+	overflow: hidden;
+	user-select: none;
+}
+
+#photoModal[open] {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+#photoModal::backdrop {
+	background: rgba(0, 0, 0, 0.88);
+}
+
+#zoomedImg {
+	max-width: 90vw;
+	max-height: 90vh;
+	border-radius: 6px;
+	cursor: zoom-in;
+	transform-origin: center center;
+	will-change: transform;
+}

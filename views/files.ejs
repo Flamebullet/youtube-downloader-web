@@ -3,45 +3,284 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Movie</title>
+		<title><%= path.split(/[/\\]/).filter(Boolean).pop() %></title>
 		<meta
 			http-equiv="Content-Security-Policy"
 			content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'self'"
 		/>
 		<link rel="stylesheet" href="/css/movies.css" />
+		<link rel="stylesheet" href="/css/files.css" />
 	</head>
-	<body>
-		<div class="container">
-			<table id="result-table">
-				<tr>
-					<td>Files</td>
-				</tr>
-				<% for (var i in results) { %>
-				<tr>
-					<td><a href="/files?title=<%= path %><%= results[i] %>"><%= results[i] %></a></td>
-				</tr>
-				<% } %>
-			</table>
-			<!-- <div class="video-container">
-				<video id="video" controls></video>
-			</div> -->
-		</div>
-	</body>
-	<!-- <script>
-		let video = `<%= video %>`;
-		if (video) {
-			video = `/files` + video;
-			const table = document.getElementById('result-table');
-			table.style.display = 'none';
-			const videoElement = document.getElementById('video');
-			videoElement.style.display = 'block';
-			videoElement.muted = false;
-			videoElement.volume = 1.0;
-			const source = document.createElement('source');
-			source.src = video;
-			source.type = 'video/mp4';
-			videoElement.appendChild(source);
-		}
-	</script> -->
-	<!-- <link rel="stylesheet" href="/css/movies.css" /> -->
+    <body>
+    <div id="selectionBar" class="selection-bar hidden">
+        <span id="selectedCount">0 selected</span>
+        <div class="selection-actions">
+        <button type="button" id="selectAllBtn" class="btn-secondary">Select All</button>
+        <button type="button" id="cancelSelectBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="downloadSelectedBtn" class="btn-primary">Download (0)</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2><%= path.split(/[/\\]/).filter(Boolean).pop() %></h2>
+        <div class="gallery-grid" id="galleryGrid" data-folder="<%= path %>">
+        <% for (var i in results) { %>
+            <% if (results[i].toLowerCase() === 'thumbs.db') continue; %>
+
+            <div class="grid-item">
+            <% if (/\.(jpe?g|png|gif)$/i.test(results[i])) { %>
+                <a
+                href="/files?title=<%= path %><%= results[i] %>"
+                data-filename="<%= results[i] %>"
+                class="photo-card"
+                >
+                <img src="/files?title=<%= path %><%= results[i] %>" alt="<%= results[i] %>" loading="lazy" draggable="false">
+                <div class="select-check" aria-hidden="true">✓</div>
+                </a>
+            <% } else { %>
+                <a href="/files?title=<%= path %><%= results[i] %>" class="file-card">
+                <span><%= results[i] %></span>
+                </a>
+            <% } %>
+            </div>
+        <% } %>
+        </div>
+    </div>
+
+    <dialog id="photoModal">
+        <img id="zoomedImg" src="" alt="Zoomed photo" draggable="false">
+    </dialog>
+
+    <script>
+    // --- Selection & Press-and-Hold Logic ---
+    const galleryGrid = document.getElementById('galleryGrid');
+    const selectionBar = document.getElementById('selectionBar');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const cancelSelectBtn = document.getElementById('cancelSelectBtn');
+    const photoCards = document.querySelectorAll('.photo-card');
+
+    let isSelectionMode = false;
+    let pressTimer = null;
+    let longPressTriggered = false;
+    const HOLD_DURATION_MS = 450;
+
+    function updateSelectionUI() {
+        const selectedCards = document.querySelectorAll('.photo-card.selected');
+        const count = selectedCards.length;
+
+        selectedCountEl.textContent = `${count} selected`;
+        downloadSelectedBtn.textContent = `Download (${count})`;
+        downloadSelectedBtn.disabled = count === 0;
+
+        if (isSelectionMode) {
+            document.body.classList.add('selection-mode');
+            selectionBar.classList.remove('hidden');
+        } else {
+            document.body.classList.remove('selection-mode');
+            selectionBar.classList.add('hidden');
+        }
+        }
+
+        function enterSelectionMode(initialCard) {
+        isSelectionMode = true;
+        if (initialCard) initialCard.classList.add('selected');
+        updateSelectionUI();
+        }
+
+        function exitSelectionMode() {
+        isSelectionMode = false;
+        photoCards.forEach((card) => card.classList.remove('selected'));
+        updateSelectionUI();
+        }
+
+        photoCards.forEach((card) => {
+        const startHold = (e) => {
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            longPressTriggered = false;
+            pressTimer = setTimeout(() => {
+            longPressTriggered = true;
+            if (!isSelectionMode) {
+                enterSelectionMode(card);
+            } else {
+                card.classList.toggle('selected');
+                updateSelectionUI();
+            }
+            }, HOLD_DURATION_MS);
+        };
+
+        const cancelHold = () => clearTimeout(pressTimer);
+
+        card.addEventListener('mousedown', startHold);
+        card.addEventListener('touchstart', startHold, { passive: true });
+        card.addEventListener('mouseup', cancelHold);
+        card.addEventListener('mouseleave', cancelHold);
+        card.addEventListener('touchend', cancelHold);
+        card.addEventListener('touchmove', cancelHold, { passive: true });
+
+        card.addEventListener('contextmenu', (e) => {
+            if (isSelectionMode || longPressTriggered) e.preventDefault();
+        });
+
+        card.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (longPressTriggered) {
+            longPressTriggered = false;
+            return;
+            }
+
+            if (isSelectionMode) {
+            card.classList.toggle('selected');
+            if (document.querySelectorAll('.photo-card.selected').length === 0) {
+                exitSelectionMode();
+            } else {
+                updateSelectionUI();
+            }
+            } else {
+            zoomPhoto(card.href);
+            }
+        });
+        });
+
+        selectAllBtn.addEventListener('click', () => {
+        photoCards.forEach((card) => card.classList.add('selected'));
+        updateSelectionUI();
+        });
+
+        cancelSelectBtn.addEventListener('click', exitSelectionMode);
+
+        // Download selected photos as a single ZIP
+        downloadSelectedBtn.addEventListener('click', async () => {
+        const selectedCards = Array.from(document.querySelectorAll('.photo-card.selected'));
+        if (selectedCards.length === 0) return;
+
+        const filenames = selectedCards.map((card) => card.dataset.filename);
+        const folderPath = galleryGrid.dataset.folder;
+
+        downloadSelectedBtn.disabled = true;
+        downloadSelectedBtn.textContent = 'Zipping...';
+
+        try {
+            const response = await fetch('/download-zip', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folderPath, filenames })
+            });
+
+            if (!response.ok) throw new Error('Failed to generate ZIP');
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+
+            const tempLink = document.createElement('a');
+            tempLink.href = url;
+            tempLink.download = 'photos.zip';
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            tempLink.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        } catch (err) {
+            console.error('ZIP download failed:', err);
+            alert('Could not download ZIP file.');
+        }
+
+        exitSelectionMode();
+        });
+
+        // --- Modal Zoom & Pan Logic ---
+        const modal = document.getElementById('photoModal');
+        const zoomedImg = document.getElementById('zoomedImg');
+
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let hasDragged = false;
+        let startX = 0;
+        let startY = 0;
+
+        function updateTransform(smooth = false) {
+        zoomedImg.style.transition = smooth ? 'transform 0.2s ease' : 'none';
+        zoomedImg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+        zoomedImg.style.cursor = scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in';
+        }
+
+        function resetZoom() {
+        scale = 1;
+        translateX = 0;
+        translateY = 0;
+        updateTransform(false);
+        }
+
+        function zoomPhoto(imageUrl) {
+        resetZoom();
+        zoomedImg.src = imageUrl;
+        modal.showModal();
+        }
+
+        modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.close();
+            resetZoom();
+        }
+        });
+
+        zoomedImg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomStep = 0.25;
+        scale = e.deltaY < 0 ? Math.min(scale + zoomStep, 5) : Math.max(scale - zoomStep, 1);
+        if (scale === 1) {
+            translateX = 0;
+            translateY = 0;
+        }
+        updateTransform(true);
+        }, { passive: false });
+
+        zoomedImg.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        hasDragged = false;
+        startX = e.clientX - translateX;
+        startY = e.clientY - translateY;
+        updateTransform(false);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx - translateX) > 3 || Math.abs(dy - translateY) > 3) {
+            hasDragged = true;
+        }
+        if (scale > 1) {
+            translateX = dx;
+            translateY = dy;
+            updateTransform(false);
+        }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!hasDragged && e.target === zoomedImg) {
+            if (scale === 1) {
+            scale = 2.5;
+            } else {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+            }
+            updateTransform(true);
+        } else {
+            updateTransform(false);
+        }
+        });
+
+        modal.addEventListener('close', resetZoom);
+    </script>
+</body>
+
+</body>
 </html>

@@ -2,6 +2,7 @@ const express = require('express');
 const https = require('https');
 const http = require('http');
 const path = require('path');
+const { ZipArchive } = require('archiver');
 const app = express();
 // Downloading/file management modules
 const { YtDlp } = require('ytdlp-nodejs');
@@ -1110,6 +1111,41 @@ app.get('/files', async function (req, res) {
 			video: null
 		});
 	});
+});
+
+app.post('/download-zip', (req, res) => {
+	const { folderPath, filenames } = req.body;
+
+	if (!Array.isArray(filenames) || filenames.length === 0) {
+		return res.status(400).send('No files selected');
+	}
+
+	const baseDir = path.resolve(__dirname, 'public', 'files');
+	const safeSubfolder = (folderPath || '').replace(/^[/\\]+/, '');
+
+	res.setHeader('Content-Type', 'application/zip');
+	res.setHeader('Content-Disposition', 'attachment; filename="photos.zip"');
+
+	const archive = new ZipArchive({
+		zlib: { level: 5 } // Sets the compression level
+	});
+
+	archive.on('error', (err) => {
+		console.error('Archive error:', err);
+		if (!res.headersSent) res.status(500).send('Error creating zip');
+	});
+
+	// Pipe archive data directly to the Express response
+	archive.pipe(res);
+
+	for (const name of filenames) {
+		const fullPath = path.resolve(baseDir, safeSubfolder, name);
+		if (fullPath.startsWith(baseDir) && fs.existsSync(fullPath)) {
+			archive.file(fullPath, { name: path.basename(name) });
+		}
+	}
+
+	archive.finalize();
 });
 
 app.get('/links', async function (req, res) {
