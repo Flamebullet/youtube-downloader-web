@@ -23,14 +23,14 @@
 
     <div class="container">
         <h1><%= path.split(/[/\\]/).filter(Boolean).pop() %></h1>
-        <h4>Press and hold to download multiple photos</h4>
+        <h4>Click to view photos in more details. Click and hold to download multiple photos</h4>
         <div class="gallery-grid" id="galleryGrid" data-folder="<%= path %>">
         <% for (var i in results) { %>
             <% if (results[i].toLowerCase() === 'thumbs.db') continue; %>
 
             <div class="grid-item">
-                <% if (/\.(jpe?g|png|gif|mp4)$/i.test(results[i])) { %>
-                    <% const isVideo = /\.mp4$/i.test(results[i]); %>
+                <% if (/\.(jpe?g|png|gif|mp4|mov)$/i.test(results[i])) { %>
+                    <% const isVideo = /\.(mp4|mov)$/i.test(results[i]); %>
                     <a
                         href="/files?title=<%= path %><%= results[i] %>"
                         data-filename="<%= results[i] %>"
