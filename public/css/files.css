@@ -1,3 +1,9 @@
+.icon-label {
+	display: flex; /* Places children side-by-side in a row */
+	align-items: center; /* Vertically centers the text with the image */
+	gap: 8px; /* Adds clean spacing between the image and text */
+}
+
 .container {
 	margin-left: 10%;
 	margin-right: 10%;

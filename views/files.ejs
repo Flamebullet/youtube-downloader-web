@@ -10,6 +10,8 @@
 		/>
 		<link rel="stylesheet" href="/css/movies.css" />
 		<link rel="stylesheet" href="/css/files.css" />
+        <link rel="icon" type="image/png" href="/files?title=<%= path %>favicon.png">
+
 	</head>
     <body>
     <div id="selectionBar" class="selection-bar hidden">
@@ -22,11 +24,16 @@
     </div>
 
     <div class="container">
-        <h1><%= path.split(/[/\\]/).filter(Boolean).pop() %></h1>
+        <div class="icon-label">
+            <img height="100px" src="/files?title=<%= path %>favicon.png" />
+            <h1 style="width: fit-content"><%= path.split(/[/\\]/).filter(Boolean).pop() %></h1>
+        </div>
+        
         <h4>Click to view photos in more details. Click and hold to download multiple photos</h4>
         <div class="gallery-grid" id="galleryGrid" data-folder="<%= path %>">
         <% for (var i in results) { %>
             <% if (results[i].toLowerCase() === 'thumbs.db') continue; %>
+            <% if (results[i].toLowerCase() === 'favicon.png') continue; %>
 
             <div class="grid-item">
                 <% if (/\.(jpe?g|png|gif|mp4|mov)$/i.test(results[i])) { %>
