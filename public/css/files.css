@@ -73,10 +73,11 @@
 
 .gallery-grid {
 	display: grid;
-	/* Increased from 220px to 340px so photos are larger and fewer render per row */
-	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
 	gap: 20px;
 	user-select: none;
+	max-width: 1420px;
+	margin: 0 auto;
 }
 
 .grid-item {
